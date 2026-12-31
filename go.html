@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-lVxodeby96p1rGRmzpXkh16d+a62AtE9Dp1YeM6jlKM='; script-src 'sha256-tOh/+nMC5D0r5Af3lEr/+ULCwjyCRYIWMctqtVi5kac='; base-uri 'none'; form-action 'none'">
+<title>Открываю письмо…</title>
+<style>
+:root{--ink:#14201A;--paper:#F6F3ED;--pine:#21463A;--sage:#4A6D5E;--bronze:#B4894E}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{display:flex;align-items:center;justify-content:center;background:var(--paper);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:24px}
+main{width:100%;max-width:360px;text-align:center}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--bronze);margin:0 auto 18px;animation:p 1s ease-in-out infinite alternate}
+@keyframes p{to{opacity:.25;transform:scale(.7)}}
+h1{font-size:19px;font-weight:600;margin:0 0 6px}
+.box{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--sage);word-break:break-all;margin:0 0 22px}
+a.btn{display:block;padding:14px 18px;border-radius:12px;background:var(--pine);color:#fff;text-decoration:none;font-weight:600}
+a.alt{display:inline-block;margin-top:14px;color:var(--sage);font-size:14px}
+.err h1{color:#8a2b1f}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<main id="ok" hidden>
+<div class="dot"></div>
+<h1>Открываю письмо</h1>
+<p class="box" id="box"></p>
+<a class="btn" id="go" href="#">Открыть в Chrome</a>
+<a class="alt" id="here" href="#">открыть здесь</a>
+</main>
+<main id="bad" class="err" hidden>
+<h1>Ссылка повреждена</h1>
+<p>Откройте письмо из бота ещё раз.</p>
+</main>
+<script>
+addEventListener("hashchange", function () { location.reload(); });
+(function () {
+  function safe(h) { try { return decodeURIComponent(h); } catch (e) { return ""; } }
+  // Формат: go.html#<ящик>@gmail.com/<номер письма Gmail>. Часть после «#»
+  // браузер не отправляет на сервер — адрес и номер письма никуда не уходят.
+  // Ведём ТОЛЬКО на accounts.google.com → mail.google.com: подставить чужой
+  // сайт нельзя (адрес собирается здесь, из проверенных кусков).
+  var m = /^([a-z0-9.]{3,64})@gmail\.com\/([0-9a-f]{10,24})$/.exec(safe(location.hash.slice(1)).toLowerCase());
+  if (!m) { document.getElementById("bad").hidden = false; return; }
+  var email = m[1] + "@gmail.com";
+  var mail = "https://mail.google.com/mail/?authuser=" + email + "#all/" + m[2];
+  var web = "https://accounts.google.com/AccountChooser?Email=" + encodeURIComponent(email) + "&continue=" + encodeURIComponent(mail);
+  document.getElementById("box").textContent = email;
+  document.getElementById("here").href = web;
+  document.getElementById("ok").hidden = false;
+  if (/Android/i.test(navigator.userAgent)) {
+    // Android: открыть в самом Chrome, а не в окне поверх Telegram.
+    var intent = "intent://" + web.slice(8) + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(web) + ";end";
+    document.getElementById("go").href = intent;
+    location.replace(intent);
+  } else {
+    document.getElementById("go").href = web;
+    document.getElementById("go").textContent = "Открыть письмо";
+    location.replace(web);
+  }
+})();
+</script>
+</body>
+</html>
